@@ -60,8 +60,16 @@
   .card ul{text-align:left;margin:10px 0;padding-left:22px}
   .card li{margin:4px 0}
   #menu{justify-content:space-between;padding:3vh 10px 4vh;background:transparent}
-  #title{font-family:'Permanent Marker',cursive;font-size:clamp(40px,9vw,96px);margin:0;color:#8c4a33;text-shadow:3px 3px 0 #3b6cff,6px 6px 0 var(--ink);transform:rotate(-2deg);text-align:center;line-height:1}
-  #subtitle{font-size:clamp(20px,3vw,30px);text-align:center;margin-top:6px}
+  #menu .card{background:transparent;border:none;box-shadow:none;padding:0}
+  #menu .menuBtns button{background:#fffdfb}
+  #menu .menuBtns button.big{background:#ffe9a8}
+  #brief{justify-content:flex-end;padding-bottom:4vh}
+  #brief .card{padding:12px 22px;font-size:18px}
+  #brief .card h2{font-size:32px}
+  #brief .card p,#brief .card ul{margin:4px 0}
+  @media (max-height:700px){#briefTips{display:none}#brief .card h2{font-size:26px;margin:0}#brief .card{padding:8px 18px}#brief button.big{font-size:22px;padding:8px 24px}}
+  #title{font-family:'Permanent Marker',cursive;font-size:clamp(34px,min(9vw,12vh),96px);margin:0;color:#8c4a33;text-shadow:3px 3px 0 #3b6cff,6px 6px 0 var(--ink);transform:rotate(-2deg);text-align:center;line-height:1}
+  #subtitle{font-size:clamp(18px,min(3vw,4vh),30px);text-align:center;margin-top:6px}
   #best{font-size:20px;margin-top:4px}
   .menuBtns{display:flex;flex-wrap:wrap;justify-content:center}
   #viewerUI{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;text-align:center;padding:10px 18px}
@@ -879,14 +887,14 @@ function updateAura(dt) {
 const camGoal = V3(), lookGoal = V3(0, .4, 0), lookCur = V3(0, .4, 0);
 function gameCamDist() {
   const aspect = innerWidth / innerHeight, th = Math.tan(THREE.MathUtils.degToRad(22.5));
-  const halfW = aspect < 1 ? 2.7 : 5.4, halfH = 4.3;
+  const halfW = aspect < 1 ? 2.7 : 5.4, halfH = 4.9;
   return Math.max(halfW / (th * aspect), halfH / th);
 }
 function updateCamera(dt) {
   if (state === 'viewer') { controls.update(); return; }
   const d = gameCamDist();
   if (state === 'menu' || state === 'howto') {
-    const a = T * .25; camGoal.set(Math.sin(a) * 12, 1.8 + Math.sin(T * .4) * .8, Math.cos(a) * 12); lookGoal.set(0, .6, 0);
+    const a = T * .25, R = d * 1.5; camGoal.set(Math.sin(a) * R, 1.6 + Math.sin(T * .4) * .8, Math.cos(a) * R); lookGoal.set(0, .5, 0);
   } else if (state === 'levelup') {
     camGoal.set(Math.sin(stateT * 1.2) * 2, 1.8, d * .62); lookGoal.set(0, 1, 0);
   } else if (state === 'dying') {
@@ -1010,9 +1018,21 @@ $('btnGLB').onclick = () => {
 
 goMenu();
 $('loading').remove();
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__diag && __diag('O navegador perdeu o contexto 3D (WebGL). Recarregue a página (F5).'); });
+renderer.debug.onShaderError = (gl, prog, vs, fs) => window.__diag && __diag('Erro de shader na sua placa de vídeo: ' + gl.getProgramInfoLog(prog));
 requestAnimationFrame(frame);
 </script>
 <script>
+  // painel de diagnóstico: mostra qualquer erro direto na tela
+  (function () {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff0f0;color:#900;border:3px solid #c00;border-radius:8px;padding:8px 12px;font:13px/1.35 monospace;max-height:35vh;overflow:auto;display:none;user-select:text;-webkit-user-select:text;pointer-events:auto';
+    document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
+    const add = m => { box.style.display = 'block'; box.textContent += (box.textContent ? '\n' : '') + m; if (!box.parentNode && document.body) document.body.appendChild(box); };
+    window.__diag = add;
+    addEventListener('error', e => add('Erro: ' + (e.message || (e.target && (e.target.src || e.target.href)) || 'recurso não carregou')), true);
+    addEventListener('unhandledrejection', e => add('Erro: ' + (e.reason && e.reason.message || e.reason)));
+  })();
   // se o módulo não carregar (sem internet), avisa
   setTimeout(() => { const l = document.getElementById('loading'); if (l) l.innerHTML = 'Não consegui carregar o Three.js.<br>Precisa de internet para baixar a biblioteca 3D.'; }, 9000);
 </script>
