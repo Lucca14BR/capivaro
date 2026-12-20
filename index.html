@@ -858,8 +858,8 @@ function auraIntensity() {
 }
 let auraK = .8;
 function updateAura(dt) {
-  const tier = state === 'menu' || state === 'viewer' || state === 'howto' ? Math.floor(T / 4) % 5 : tierOf(level);
-  const tc = TIERS[tier].color;
+  const tier = state === 'menu' || state === 'viewer' || state === 'howto' ? ((Math.floor(T / 4) % 5) + 5) % 5 : tierOf(level);
+  const tc = (TIERS[tier] || TIERS[0]).color;
   if (tc === 'rainbow') auraColor.setHSL((T * .35) % 1, .85, .55); else auraColor.lerp(new THREE.Color(tc), 1 - Math.exp(-5 * dt));
   auraK = lerp(auraK, auraIntensity(), 1 - Math.exp(-4 * dt));
   auraMat.color.copy(auraColor); auraMat.opacity = clamp(auraK * .75, 0, 1);
@@ -910,11 +910,14 @@ function updateCamera(dt) {
 
 /* ================= loop ================= */
 let last = performance.now(), hudT = 0;
+let lastErr = '';
 function frame(now) {
-  const rdt = Math.min(.05, (now - last) / 1000); last = now;
-  if (state !== 'paused') update(rdt);
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); // agenda primeiro: um erro isolado nunca congela o jogo
+  const rdt = clamp((now - last) / 1000, 0, .05); last = now;
+  try { if (state !== 'paused') update(rdt); }
+  catch (e) { const m = String(e && e.message || e); if (m !== lastErr) { lastErr = m; console.error(e); window.__diag && __diag('Erro no jogo: ' + m); } }
+  try { renderer.render(scene, camera); }
+  catch (e) { const m = String(e && e.message || e); if (m !== lastErr) { lastErr = m; console.error(e); window.__diag && __diag('Erro ao desenhar: ' + m); } }
 }
 function update(rdt) {
   T += rdt; stateT += rdt;
