@@ -89,6 +89,65 @@
     .panel{font-size:16px;padding:4px 10px}#lvl{font-size:20px}#score{font-size:22px}#pokes{font-size:16px}
     #pokes .pip{width:13px;height:13px;margin:0 2px}.card{font-size:18px;padding:16px 18px}.card h2{font-size:30px}
   }
+
+  /* ===== Multijogador ===== */
+  .card.wide{width:min(560px,94vw);max-height:88vh;overflow:auto}
+  .screen{overflow:auto}
+  .fld{display:block;text-align:left;margin:6px 0;font-size:19px}
+  input[type=text],.fld input,#mpCode,#chatInput{font-family:'Patrick Hand',cursive;font-size:20px;padding:6px 12px;border:3px solid var(--ink);border-radius:14px 4px 14px 4px;background:#fff;color:var(--ink);outline:none;max-width:100%}
+  .fld input{width:100%;margin-top:3px}
+  #mpCode{width:9em;text-align:center;letter-spacing:4px;text-transform:uppercase;font-family:'Permanent Marker',cursive;margin:6px}
+  .mpcols{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0}
+  .mpcols .or{font-family:'Permanent Marker',cursive;opacity:.6}
+  .mpstatus{min-height:26px;font-size:19px;margin:4px 0}
+  .code{font-family:'Permanent Marker',cursive;letter-spacing:6px;color:var(--aura);background:#fff7d6;border:3px dashed var(--ink);border-radius:10px;padding:0 12px;margin-left:6px;user-select:text;-webkit-user-select:text}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+  .plist{margin:10px 0;text-align:left}
+  .pl{display:flex;align-items:center;gap:8px;padding:5px 10px;margin:4px 0;border:2.5px solid var(--ink);border-radius:12px 4px 12px 4px;background:#fff;font-size:20px}
+  .pl.me{background:#fff3c4}
+  .pl .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl .sc{font-family:'Permanent Marker',cursive}
+  .pl.dead{opacity:.55}
+  .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#ddd;flex:none}
+  .talk .dot{background:#4ccf4c;box-shadow:0 0 0 3px rgba(76,207,76,.35)}
+  #lobbyWait{font-size:20px;margin:8px 0;opacity:.8}
+  #endNote{font-size:20px;margin:6px 0}
+  #mpBoard{position:absolute;left:10px;top:92px;min-width:190px;max-width:260px;padding:6px 8px;font-size:17px;pointer-events:none}
+  #mpBoard .br{display:flex;gap:6px;align-items:center;line-height:1.25;white-space:nowrap}
+  #mpBoard .br .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+  #mpBoard .br.me{font-weight:bold;color:var(--aura)}
+  #mpBoard .br.dead{opacity:.45;text-decoration:line-through}
+  #mpBoard .dot{width:9px;height:9px;border-width:1.5px}
+  #mpBoard .lv{font-size:13px;opacity:.7}
+  #chatDock{position:fixed;left:10px;bottom:10px;width:min(340px,92vw);z-index:12;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+  #chatLog{width:100%;max-height:26vh;overflow-y:auto;padding:6px 10px;font-size:17px;line-height:1.25;background:rgba(255,253,251,.94);border:3px solid var(--ink);border-radius:14px 4px 14px 4px;word-break:break-word;user-select:text;-webkit-user-select:text}
+  #chatLog:empty::before{content:'Sem mensagens ainda...';opacity:.5}
+  #chatLog .msg.sys{opacity:.65;font-style:italic}
+  #chatForm{display:flex;gap:4px;width:100%}
+  #chatInput{flex:1;min-width:0;font-size:18px;padding:4px 10px}
+  #chatForm button,#chatToggle{font-size:16px;padding:4px 12px;margin:0;box-shadow:2px 2px 0 var(--ink)}
+  #chatBadge{background:#e8232f;color:#fff;border-radius:10px;padding:0 6px;font-size:13px;margin-left:2px}
+  #chatDock.collapsed #chatLog{background:transparent;border:none;pointer-events:none;overflow:hidden;max-height:none;padding:0 4px;color:var(--ink);text-shadow:-1px -1px 0 #fffdfb,1px -1px 0 #fffdfb,-1px 1px 0 #fffdfb,1px 1px 0 #fffdfb}
+  #chatDock.collapsed #chatLog .msg.old{display:none}
+  #chatDock.collapsed #chatLog:empty::before{content:''}
+  #chatDock.collapsed #chatForm{display:none}
+  #toasts{position:fixed;top:96px;left:0;right:0;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  .toast{font-family:'Permanent Marker',cursive;font-size:20px;padding:6px 16px;background:#fffdfb;border:3px solid var(--ink);border-radius:14px 4px 14px 4px;box-shadow:3px 3px 0 var(--ink);animation:toast 4.2s ease-out forwards;max-width:92vw;text-align:center}
+  .toast.bad{background:#ffd9d3}
+  @keyframes toast{0%{opacity:0;transform:translateY(-14px) scale(.9)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+  button.on{background:#c8f5c0}
+  @media (max-width:900px){#chatDock{bottom:82px}#mpBoard{top:84px;font-size:14px;min-width:150px}}
+  @media (max-width:640px){#mpBoard{font-size:13px;min-width:130px;max-width:170px}}
+
+  .card.wide{margin:auto}
+  @media (max-width:900px),(max-height:760px){
+    body:has(#lobby:not(.hidden)) #lobby,body:has(#mpend:not(.hidden)) #mpend{padding-bottom:34vh;justify-content:flex-start}
+    body:has(#lobby:not(.hidden)) #chatDock,body:has(#mpend:not(.hidden)) #chatDock{width:min(560px,94vw);left:50%;transform:translateX(-50%)}
+    body:has(#lobby:not(.hidden)) #chatLog,body:has(#mpend:not(.hidden)) #chatLog{max-height:14vh}
+    body:has(#lobby:not(.hidden)) .card.wide,body:has(#mpend:not(.hidden)) .card.wide{max-height:none;font-size:18px;padding:12px 18px}
+    body:has(#lobby:not(.hidden)) .card.wide h2,body:has(#mpend:not(.hidden)) .card.wide h2{font-size:28px;margin:0}
+    body:has(#lobby:not(.hidden)) .pl,body:has(#mpend:not(.hidden)) .pl{font-size:17px;padding:3px 10px;margin:3px 0}
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -96,6 +155,7 @@
   "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div id="loading">Carregando o Capivaróvisk...</div>
@@ -106,9 +166,10 @@
     <div class="panel sketch center"><div id="pokes"></div><div class="timebar"><div id="timefill"></div></div></div>
     <div class="right">
       <div class="panel sketch"><div id="score">0</div><div id="combo"></div><div id="lives"></div></div>
-      <div class="smallbtns"><button id="btnPause">❚❚ pausa</button><button id="btnMute">♪ som</button></div>
+      <div class="smallbtns"><button id="btnPause">❚❚ pausa</button><button id="btnMute">♪ som</button><button id="btnMic" class="hidden">🎤 off</button><button id="btnDeaf" class="hidden">🔊 som</button></div>
     </div>
   </div>
+  <div id="mpBoard" class="sketch hidden"></div>
   <div id="auraBox">
     <div class="auraMeter"><div id="auraFill"></div></div>
     <button id="btnAura" disabled>⚡ AURA <small>[ESPAÇO]</small></button>
@@ -127,6 +188,7 @@
   <div class="card sketch">
     <div class="menuBtns">
       <button class="big" id="btnPlay">▶ JOGAR</button>
+      <button id="btnMulti">🌐 Multijogador</button>
       <button id="btnViewer">🧊 Ver modelo 3D</button>
       <button id="btnHow">❓ Como jogar</button>
     </div>
@@ -183,6 +245,50 @@
     <button id="btnOverMenu">Menu</button>
   </div>
 </div>
+
+<div id="mpmenu" class="screen hidden">
+  <div class="card sketch wide">
+    <h2>Multijogador</h2>
+    <p style="margin:4px 0 8px">Jogue com amigos em qualquer rede: crie uma sala e passe o código.</p>
+    <label class="fld">Seu nome <input id="mpName" type="text" maxlength="14" autocomplete="off"></label>
+    <div class="mpcols">
+      <button class="big" id="btnCreate">🏠 Criar sala</button>
+      <span class="or">ou</span>
+      <div><input id="mpCode" type="text" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="btnJoin">🚪 Entrar</button></div>
+    </div>
+    <div id="mpStatus" class="mpstatus"></div>
+    <button id="btnMpBack">← Voltar</button>
+  </div>
+</div>
+
+<div id="lobby" class="screen hidden">
+  <div class="card sketch wide">
+    <h2>Sala <span id="lobbyCode" class="code"></span></h2>
+    <div class="row"><button id="btnCopyCode">📋 Copiar código</button><button id="btnCopyLink">🔗 Copiar link</button></div>
+    <div id="lobbyPlayers" class="plist"></div>
+    <div class="row"><button id="btnMicL">🎤 Microfone: desligado</button><button id="btnDeafL">🔊 Som da sala: ligado</button></div>
+    <button class="big" id="btnStart">▶ Iniciar partida</button>
+    <div id="lobbyWait" class="hidden">Aguardando o host iniciar a partida...</div>
+    <div><button id="btnLeave">Sair da sala</button></div>
+  </div>
+</div>
+
+<div id="mpend" class="screen hidden">
+  <div class="card sketch wide">
+    <h2 id="endTitle">Fim de jogo</h2>
+    <div id="endRank" class="plist"></div>
+    <div id="endNote"></div>
+    <button class="big hidden" id="btnBackLobby">↩ Nova partida</button>
+    <div><button id="btnEndLeave">Sair da sala</button></div>
+  </div>
+</div>
+
+<div id="chatDock" class="hidden collapsed">
+  <button id="chatToggle" type="button">💬 Chat <span id="chatBadge" class="hidden">0</span></button>
+  <div id="chatLog"></div>
+  <form id="chatForm"><input id="chatInput" type="text" maxlength="200" placeholder="Mensagem... (Enter envia)" autocomplete="off"><button type="submit">➤</button></form>
+</div>
+<div id="toasts"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -508,7 +614,7 @@ function musicTick() {
       if (musStep % 2 === 1) noise(.04, .05, 7000, 1, t, 'highpass');
       if (musStep % 4 === 0) tone(70, .12, 'sine', .25, 40, t);
       if (auraTime > 0 && musStep % 2 === 0) tone(392 * Math.pow(2, [0, 3, 7, 10][(musStep / 2) % 4] / 12), spb, 'square', .035, null, t);
-    } else if (state === 'menu' || state === 'viewer') {
+    } else if (MENUISH.has(state) || state === 'viewer') {
       if (musStep % 2 === 0) tone(196 * Math.pow(2, [0, 3, 7, 5, 3, 0, -2, 0][(musStep / 2) % 8] / 12), spb * 1.8, 'sine', .05, null, t);
     }
     musNext += spb; musStep++;
@@ -523,6 +629,9 @@ let timeLeft = 25, timeMax = 25, auraMeter = 0, auraTime = 0, hitStop = 0, shake
 let cfg = {}, T = 0, stateT = 0, boilT = 0, boilI = 0, sneeze = { state: 'none', t: 4 }, shuffleT = 6, teleT = 5;
 let viewerAura = true, lastTier = 0, pendingRetry = false;
 const AURA_DUR = 6;
+const MENUISH = new Set(['menu', 'howto', 'mpmenu', 'lobby', 'mpend']);
+let mp = null;
+const sabo = { shake: 0, blur: 0, sneeze: false };
 let best = +(localStorage.getItem('capivarovisk_best') || 0);
 const isTouch = matchMedia('(pointer:coarse)').matches;
 
@@ -552,7 +661,7 @@ const TIPS = {
 };
 
 /* ================= UI helpers ================= */
-const screens = ['menu', 'howto', 'brief', 'pause', 'over'];
+const screens = ['menu', 'howto', 'brief', 'pause', 'over', 'mpmenu', 'lobby', 'mpend'];
 function show(id) { screens.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function showBig(text, color = '#fff') {
   const b = $('bigText'); b.textContent = text; b.style.color = color; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
@@ -582,6 +691,7 @@ function updateHUD() {
 
 /* ================= entidades por nível ================= */
 function clearEntities() {
+  sabo.shake = 0; sabo.blur = 0; sabo.sneeze = false; renderer.domElement.style.filter = '';
   noses.filter(n => !n.real).forEach(n => { capy.remove(n.g); const i = outlines.indexOf(n.g.children[1]); if (i >= 0) outlines.splice(i, 1); });
   noses = [realNose];
   flies.forEach(f => scene.remove(f.g)); flies.length = 0;
@@ -609,6 +719,7 @@ function prepareLevel(l, retry = false) {
   $('briefGoal').innerHTML = `Cutuque o nariz <b>${required}x</b> em <b>${cfg.time}s</b>`;
   const tips = TIPS[l] || ['Mais rápido. Mais aura. Mais nariz.', `Moscas: ${cfg.flies} • Narizes falsos: ${cfg.decoys}`];
   $('briefTips').innerHTML = tips.map(t => `<li>${t}</li>`).join('');
+  if (!mp) $('btnGo').textContent = 'BORA CUTUCAR!';
   state = 'briefing'; stateT = 0; show('brief'); $('hud').classList.remove('hidden'); reticle.visible = false;
   renderer.domElement.classList.remove('aiming');
   updateHUD();
@@ -623,7 +734,7 @@ const aimRaw = V3(0, 1.7, .62), aimWorld = V3(0, 1.7, .62);
 function setPointer(e) { ndc.x = e.clientX / innerWidth * 2 - 1; ndc.y = -(e.clientY / innerHeight) * 2 + 1; }
 function computeAim() {
   ray.setFromCamera(ndc, camera); ray.ray.intersectPlane(aimPlane, aimRaw);
-  const amp = auraTime > 0 ? 0 : (cfg.sway || 0);
+  const amp = auraTime > 0 ? 0 : Math.max(cfg.sway || 0, sabo.shake > 0 ? .14 : 0);
   aimWorld.set(aimRaw.x + amp * (Math.sin(T * 2.1) + .6 * Math.sin(T * 3.7 + 1)), aimRaw.y + amp * (Math.cos(T * 1.7) + .6 * Math.sin(T * 4.3)), .62);
 }
 
@@ -662,6 +773,7 @@ function resolvePoke(p) {
 }
 function doHit(n, q) {
   hits++; combo++; bestCombo = Math.max(bestCombo, combo);
+  if (mp && mp.inMatch && combo % 5 === 0) mpSendAtk();
   const perfect = q < .35;
   const pts = Math.round(100 * level * (1 + .25 * (combo - 1)) * (perfect ? 2 : 1) * (auraTime > 0 ? 2 : 1));
   score += pts;
@@ -702,6 +814,7 @@ function activateAura() {
   realNose.dodge = null;
 }
 function levelComplete() {
+  if (mp && mp.inMatch) mpSendAtk();
   state = 'levelup'; stateT = 0; renderer.domElement.classList.remove('aiming'); reticle.visible = false; auraTime = 0;
   const bonus = Math.ceil(timeLeft) * 50 * level; score += bonus;
   SFX.level(); showBig(`NÍVEL ${level} COMPLETO!`, '#9be26b');
@@ -713,6 +826,7 @@ function timeOut() {
   state = 'retry'; stateT = 0; renderer.domElement.classList.remove('aiming'); reticle.visible = false;
 }
 function gameOver() {
+  if (mp && mp.inMatch) return mpGameOver();
   state = 'over'; SFX.over();
   const newBest = score > best; if (newBest) { best = score; localStorage.setItem('capivarovisk_best', best); }
   const ranks = ['Cutucador Novato', 'Cutucador de Respeito', 'Caçador de Narinas', 'Mestre da Narina', 'Lenda da Aura', 'CAPIVARÓVISK SUPREMO'];
@@ -721,6 +835,7 @@ function gameOver() {
   show('over'); $('hud').classList.add('hidden');
 }
 function goMenu() {
+  if (mp) mpTeardown();
   clearEntities(); state = 'menu'; auraTime = 0; level = 1; cfg = {};
   show('menu'); $('hud').classList.add('hidden'); $('viewerUI').classList.add('hidden');
   $('best').textContent = best ? `Recorde: ${best.toLocaleString('pt-BR')} pontos` : 'Ainda sem recorde. Bora?';
@@ -779,16 +894,17 @@ function updateNose(n, dt) {
   }
 }
 function updateSneeze(dt) {
-  if (!cfg.sneeze) return;
+  if (!cfg.sneeze && !sabo.sneeze) return;
   sneeze.t -= dt;
   if (sneeze.state === 'none' && sneeze.t <= 0) { sneeze.state = 'warn'; sneeze.t = Math.max(.6, 1.1 - (level - 3) * .05); popAt(noseWorld(realNose).add(V3(0, .5, 0)), 'ah... ahh...', 'bad'); }
   else if (sneeze.state === 'warn' && sneeze.t <= 0) {
     sneeze.state = 'blast'; sneeze.t = .55; SFX.sneeze(); shake = .25; squish = -1;
     const w = noseWorld(realNose); popAt(w.clone().add(V3(0, .6, 0)), 'ATCHIM!', 'green');
     burst(w.add(V3(0, 0, .3)), ['#9be26b', '#cdf2a8', '#ffffff'], 30, 7, .35, .9, -9);
-  } else if (sneeze.state === 'blast' && sneeze.t <= 0) { sneeze.state = 'none'; sneeze.t = rand(3.5, 7) * Math.max(.5, 1 - .05 * (level - 3)); }
+  } else if (sneeze.state === 'blast' && sneeze.t <= 0) { sabo.sneeze = false; sneeze.state = 'none'; sneeze.t = rand(3.5, 7) * Math.max(.5, 1 - .05 * (level - 3)); }
 }
 function updateFlies(dt) {
+  for (let i = flies.length - 1; i >= 0; i--) { const f = flies[i]; if (f.temp && T > f.temp) { scene.remove(f.g); flies.splice(i, 1); } }
   for (const f of flies) {
     if (f.cool > 0) { f.cool -= dt; if (f.cool <= 0) { f.g.visible = true; f.c.set(rand(-1, 1), rand(-1.5, 2.6)); } continue; }
     f.retarget -= dt; if (f.retarget <= 0) { f.retarget = rand(1, 3); f.ct.set(rand(-1.1, 1.1), rand(-1.8, 2.7)); }
@@ -850,7 +966,7 @@ function updateArm(a, dt) {
 }
 function auraIntensity() {
   if (state === 'viewer') return viewerAura ? 1 : 0;
-  if (state === 'menu' || state === 'howto') return .8;
+  if (MENUISH.has(state)) return .8;
   let k = Math.min(.95, .35 + .08 * (level - 1));
   if (auraTime > 0) k = 1.5;
   if (state === 'levelup') k = 1.3 + Math.sin(stateT * 20) * .1;
@@ -858,7 +974,7 @@ function auraIntensity() {
 }
 let auraK = .8;
 function updateAura(dt) {
-  const tier = state === 'menu' || state === 'viewer' || state === 'howto' ? ((Math.floor(T / 4) % 5) + 5) % 5 : tierOf(level);
+  const tier = MENUISH.has(state) || state === 'viewer' ? ((Math.floor(T / 4) % 5) + 5) % 5 : tierOf(level);
   const tc = (TIERS[tier] || TIERS[0]).color;
   if (tc === 'rainbow') auraColor.setHSL((T * .35) % 1, .85, .55); else auraColor.lerp(new THREE.Color(tc), 1 - Math.exp(-5 * dt));
   auraK = lerp(auraK, auraIntensity(), 1 - Math.exp(-4 * dt));
@@ -893,7 +1009,7 @@ function gameCamDist() {
 function updateCamera(dt) {
   if (state === 'viewer') { controls.update(); return; }
   const d = gameCamDist();
-  if (state === 'menu' || state === 'howto') {
+  if (MENUISH.has(state)) {
     const a = T * .25, R = d * 1.5; camGoal.set(Math.sin(a) * R, 1.6 + Math.sin(T * .4) * .8, Math.cos(a) * R); lookGoal.set(0, .5, 0);
   } else if (state === 'levelup') {
     camGoal.set(Math.sin(stateT * 1.2) * 2, 1.8, d * .62); lookGoal.set(0, 1, 0);
@@ -925,13 +1041,14 @@ function update(rdt) {
   if (state === 'playing') {
     if (hitStop > 0) { hitStop -= rdt; wdt = 0; }
     if (auraTime > 0) { auraTime -= rdt; wdt *= .4; if (auraTime <= 0) { auraTime = 0; popAt(V3(0, -3, 1), 'aura acabou...', 'gray'); } }
-    timeLeft -= wdt;
+    timeLeft -= wdt; sabTick(rdt);
     noses.forEach(n => updateNose(n, wdt)); updateSneeze(wdt); updateFlies(wdt); updateTricks(wdt);
     computeAim(); reticle.visible = true; reticle.position.set(aimWorld.x, aimWorld.y, .75);
     reticle.rotation.z += rdt * (auraTime > 0 ? 4 : 1); reticle.scale.setScalar(auraTime > 0 ? 1.6 : 1);
     if (timeLeft <= 0 && state === 'playing') { timeLeft = 0; timeOut(); }
   } else if (state === 'briefing' || state === 'retry') {
     noses.forEach(n => updateNose(n, rdt * .5)); updateFlies(rdt * .5);
+    if (mp && mp.inMatch && state === 'briefing') { const left = Math.ceil(2.4 - stateT); $('btnGo').textContent = left > 0 ? 'Começa em ' + left + '...' : 'VAI!'; if (stateT > 2.4) beginPlay(); }
     if (state === 'retry' && stateT > 1.6) prepareLevel(level, true);
   } else if (state === 'levelup') {
     if (stateT > 1.2 && !pendingRetry) {
@@ -967,6 +1084,7 @@ function update(rdt) {
   updateAura(rdt);
   updateParts(rdt);
   updateCamera(rdt);
+  mpTick(rdt);
   hudT += rdt; if (hudT > .05 && state !== 'menu') { hudT = 0; updateHUD(); }
 }
 
@@ -978,11 +1096,14 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (mp && e.code === 'Enter') { e.preventDefault(); setChatOpen(true, true); return; }
   if (e.code === 'Space') { e.preventDefault(); if (state === 'playing') activateAura(); else if (state === 'briefing') beginPlay(); }
   if (e.code === 'Enter' && state === 'briefing') beginPlay();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
 function togglePause() {
+  if (mp) return;
   if (state === 'playing') { state = 'paused'; show('pause'); renderer.domElement.classList.remove('aiming'); }
   else if (state === 'paused') { state = 'playing'; show(null); renderer.domElement.classList.add('aiming'); last = performance.now(); }
 }
@@ -995,7 +1116,7 @@ $('btnHow').onclick = () => { initAudio(); SFX.click(); show('howto'); state = '
 $('btnHowBack').onclick = () => { SFX.click(); goMenu(); };
 $('btnGo').onclick = beginPlay;
 $('btnAura').onclick = activateAura;
-$('btnPause').onclick = togglePause;
+$('btnPause').onclick = () => (mp ? mpLeaveAsk() : togglePause());
 $('btnResume').onclick = togglePause;
 $('btnQuit').onclick = () => { SFX.click(); goMenu(); };
 $('btnAgain').onclick = () => { SFX.click(); newGame(); };
@@ -1018,6 +1139,404 @@ $('btnGLB').onclick = () => {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }, err => { restore(); alert('Não deu pra exportar: ' + err); }, { binary: true });
 };
+
+/* ================= MULTIJOGADOR (WebRTC via PeerJS) =================
+   Topologia: o host cria um peer com ID = prefixo + código da sala. Os outros entram
+   por esse ID (via servidor de sinalização público do PeerJS) e a conexão passa a ser
+   direta entre navegadores (STUN/TURN cuidam de redes diferentes).
+   Dados: estrela (tudo passa pelo host). Voz: malha (cada par se chama). */
+const ROOM_PREFIX = 'capivarovisk-v1-', MAXP = 6, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ATKS = { moscas: '🪰 moscas', espirro: '🤧 um espirro', tremedeira: '🫨 tremedeira', borrao: '🌫️ névoa' };
+const blankSt = () => ({ level: 1, score: 0, hits: 0, req: 4, lives: 3, alive: true, combo: 0 });
+const num = (v, a, b) => clamp(Number.isFinite(+v) ? Math.round(+v) : 0, a, b);
+const cleanName = n => (String(n || '').replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 14)) || 'Capi';
+function randCode() { const a = new Uint8Array(5); crypto.getRandomValues(a); return [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
+let myName = (localStorage.getItem('capivarovisk_name') || '') || ('Capi' + (100 + ((Math.random() * 900) | 0)));
+
+function toast(text, cls = '') {
+  const d = document.createElement('div'); d.className = 'toast ' + cls; d.textContent = text; $('toasts').appendChild(d);
+  setTimeout(() => d.remove(), 4300);
+}
+function mpStatus(msg, bad) { const el = $('mpStatus'); el.textContent = msg || ''; el.style.color = bad ? '#c0392b' : ''; }
+function errText(err) {
+  const t = err && err.type;
+  if (t === 'peer-unavailable') return 'Sala não encontrada. Confira o código.';
+  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Não consegui falar com o servidor de salas. Verifique a internet.';
+  if (t === 'webrtc') return 'A conexão direta falhou (a rede pode estar bloqueando).';
+  if (t === 'browser-incompatible') return 'Este navegador não suporta conexão direta (WebRTC).';
+  return 'Erro de rede' + (err && err.message ? ': ' + err.message : '.');
+}
+const mpMe = () => mp && mp.players.find(p => p.pid === mp.me.pid);
+const isHost = () => mp && mp.role === 'host';
+function newMp(role, code, peer) {
+  return { role, code, peer, conns: {}, hostConn: null, hp: new Map(), me: { pid: null, name: myName }, players: [], phase: 'lobby', inMatch: false,
+    tick: 0, dirty: false, flushTimer: 0, calls: {}, callAt: {}, chat: [], unread: 0, speak: {}, atkAt: {}, chatAt: {}, hostPid: null };
+}
+function idleReset() {
+  clearEntities(); auraTime = 0; level = 1; cfg = {};
+  $('hud').classList.add('hidden'); renderer.domElement.classList.remove('aiming'); reticle.visible = false; controls.enabled = false;
+}
+
+/* ---------- criar / entrar ---------- */
+function mpOpenMenu() {
+  initAudio(); SFX.click(); state = 'mpmenu'; show('mpmenu');
+  $('mpName').value = myName; mpStatus(window.Peer ? '' : 'A biblioteca de rede não carregou. Verifique a internet e recarregue a página.', !window.Peer);
+}
+function saveName() { myName = cleanName($('mpName').value); $('mpName').value = myName; localStorage.setItem('capivarovisk_name', myName); }
+function createRoom() {
+  if (!window.Peer) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
+  if (mp) return; saveName(); initAudio(); voiceInit(); mpStatus('Criando sala...'); SFX.click();
+  let tries = 0;
+  const attempt = () => {
+    const code = randCode(); let opened = false; const peer = new Peer(ROOM_PREFIX + code, { debug: 1 });
+    const guard = setTimeout(() => { if (!opened) { peer.destroy(); mpStatus('O servidor de salas não respondeu. Tente de novo.', true); } }, 15000);
+    peer.on('open', id => {
+      opened = true; clearTimeout(guard);
+      mp = newMp('host', code, peer); mp.me.pid = id; mp.hostPid = id;
+      mp.hp.set(id, { pid: id, name: myName, host: true, mic: false, st: blankSt() });
+      mp.flushTimer = setInterval(() => { if (mp && mp.dirty) hostBroadcast(); }, 250);
+      wirePeer(peer); peer.on('connection', hostAccept);
+      enterLobby(); hostBroadcast(); hostSystem('Sala criada. Compartilhe o código ' + code + '!');
+    });
+    peer.on('error', err => {
+      if (!opened) { clearTimeout(guard); peer.destroy(); if (err.type === 'unavailable-id' && tries++ < 6) return attempt(); return mpStatus(errText(err), true); }
+      mpPeerError(err);
+    });
+  };
+  attempt();
+}
+function joinRoom(raw) {
+  if (!window.Peer) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
+  if (mp) return;
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 5) return mpStatus('O código tem 5 letras/números.', true);
+  saveName(); initAudio(); voiceInit(); mpStatus('Procurando a sala ' + code + '...'); SFX.click();
+  const peer = new Peer(undefined, { debug: 1 }); let done = false;
+  const fail = msg => { if (done) return; done = true; clearTimeout(guard); try { peer.destroy(); } catch (e) { } if (mp && mp.peer === peer) mp = null; mpStatus(msg, true); if (state !== 'mpmenu') { goMenu(); mpOpenMenu(); mpStatus(msg, true); } };
+  const guard = setTimeout(() => fail('Sem resposta da sala. Ela existe? A rede pode estar bloqueando a conexão.'), 20000);
+  peer.on('error', err => { if (!done) fail(errText(err)); else mpPeerError(err); });
+  peer.on('open', id => {
+    const conn = peer.connect(ROOM_PREFIX + code, { reliable: true, serialization: 'json' });
+    mp = newMp('client', code, peer); mp.me.pid = id; mp.hostConn = conn; mp.hostPid = ROOM_PREFIX + code;
+    conn.on('open', () => conn.send({ t: 'hello', name: myName }));
+    conn.on('data', d => { if (!done && d && (d.t === 'welcome' || d.t === 'reject')) { done = true; clearTimeout(guard); } clientOnData(d); });
+    conn.on('close', () => { if (!done) fail('Não consegui entrar na sala.'); else mpLost('A sala foi encerrada ou a conexão caiu.'); });
+    conn.on('error', () => { if (!done) fail('Não consegui entrar na sala.'); });
+    wirePeer(peer);
+  });
+}
+function wirePeer(peer) {
+  peer.on('call', call => { call.answer(voice.dest ? voice.dest.stream : undefined); wireCall(call.peer, call); mp && (mp.calls[call.peer] = call); });
+  peer.on('disconnected', () => { setTimeout(() => { try { if (mp && mp.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) { } }, 1500); });
+}
+function mpPeerError(err) {
+  if (!err) return; if (err.type === 'peer-unavailable') return; // alguém que já saiu
+  if (err.type === 'disconnected' || err.type === 'network' || err.type === 'socket-closed') return; // reconecta sozinho
+  toast(errText(err), 'bad');
+}
+function enterLobby() {
+  mpStatus(''); idleReset(); state = 'lobby'; show('lobby'); $('chatDock').classList.remove('hidden'); setChatOpen(true);
+  $('btnPause').textContent = '✕ sair'; $('btnMic').classList.remove('hidden'); $('btnDeaf').classList.remove('hidden'); updVoiceUI(); renderLobby();
+}
+
+/* ---------- host ---------- */
+function hostAccept(conn) {
+  conn.on('data', d => hostOnData(conn, d));
+  conn.on('close', () => hostRemove(conn.peer));
+  conn.on('error', () => hostRemove(conn.peer));
+}
+function hostOnData(conn, d) {
+  if (!mp || !d || typeof d.t !== 'string') return;
+  const pid = conn.peer;
+  if (d.t === 'hello') {
+    if (mp.hp.has(pid)) return;
+    if (mp.phase !== 'lobby') return rejectConn(conn, 'Partida em andamento. Espere a próxima rodada.');
+    if (mp.hp.size >= MAXP) return rejectConn(conn, 'Sala cheia (' + MAXP + ' jogadores).');
+    let name = cleanName(d.name); const names = new Set([...mp.hp.values()].map(p => p.name));
+    for (let i = 2; names.has(name); i++) name = cleanName(d.name).slice(0, 11) + ' ' + i;
+    mp.conns[pid] = conn; mp.hp.set(pid, { pid, name, host: false, mic: false, st: blankSt() });
+    conn.send({ t: 'welcome', pid, code: mp.code }); hostSystem(name + ' entrou na sala.'); hostBroadcast();
+    return;
+  }
+  const p = mp.hp.get(pid); if (!p) return;
+  if (d.t === 'chat') hostChat(pid, d.text);
+  else if (d.t === 'st') { setSt(p, d); mp.dirty = true; checkResults(); }
+  else if (d.t === 'atk') hostRouteAtk(pid, d.kind);
+  else if (d.t === 'mic') { p.mic = !!d.on; mp.dirty = true; }
+}
+function rejectConn(conn, why) { try { conn.send({ t: 'reject', why }); } catch (e) { } setTimeout(() => { try { conn.close(); } catch (e) { } }, 400); }
+function setSt(p, d) {
+  const s = p.st; s.level = num(d.level, 1, 999); s.score = num(d.score, 0, 1e9); s.hits = num(d.hits, 0, 99); s.req = num(d.req, 1, 99);
+  s.lives = num(d.lives, 0, 3); s.combo = num(d.combo, 0, 999); s.alive = !!d.alive;
+}
+function hostRemove(pid) {
+  if (!mp || !mp.hp.has(pid) || pid === mp.me.pid) return;
+  const p = mp.hp.get(pid); mp.hp.delete(pid); try { mp.conns[pid] && mp.conns[pid].close(); } catch (e) { } delete mp.conns[pid];
+  hostSystem(p.name + ' saiu da sala.'); if (mp.phase === 'playing') checkResults(); hostBroadcast();
+}
+function hostSend(msg, exceptPid) { for (const pid in mp.conns) { if (pid !== exceptPid && mp.conns[pid].open) { try { mp.conns[pid].send(msg); } catch (e) { } } } }
+function hostBroadcast() {
+  if (!mp || !isHost()) return; mp.dirty = false;
+  const snap = { t: 'room', code: mp.code, phase: mp.phase, hostPid: mp.me.pid, players: [...mp.hp.values()].map(p => ({ pid: p.pid, name: p.name, host: p.host, mic: p.mic, st: { ...p.st } })) };
+  hostSend(snap); applyRoom(JSON.parse(JSON.stringify(snap)));
+}
+function hostChat(pid, text) {
+  const p = mp.hp.get(pid); text = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); if (!p || !text) return;
+  const now = performance.now(); mp.chatAt[pid] = (mp.chatAt[pid] || []).filter(t => now - t < 4000); if (mp.chatAt[pid].length >= 5) return; mp.chatAt[pid].push(now);
+  const m = { t: 'chat', pid, name: p.name, text }; hostSend(m); addChat(m);
+}
+function hostSystem(text) { const m = { t: 'chat', sys: true, text }; hostSend(m); addChat(m); }
+function hostRouteAtk(fromPid, kind) {
+  if (!ATKS[kind] || mp.phase !== 'playing') return;
+  const now = performance.now(); if (now - (mp.atkAt[fromPid] || 0) < 2000) return; mp.atkAt[fromPid] = now;
+  const from = mp.hp.get(fromPid); const targets = [...mp.hp.values()].filter(p => p.pid !== fromPid && p.st.alive); if (!from || !targets.length) return;
+  const to = pick(targets); const m = { t: 'atk', kind, from: from.name, to: to.name };
+  hostSystem(from.name + ' mandou ' + ATKS[kind] + ' para ' + to.name + '!');
+  if (to.pid === mp.me.pid) applyAtk(kind, from.name); else if (mp.conns[to.pid] && mp.conns[to.pid].open) mp.conns[to.pid].send(m);
+}
+function checkResults() {
+  if (!mp || mp.phase !== 'playing') return;
+  if ([...mp.hp.values()].every(p => !p.st.alive)) { mp.phase = 'results'; hostBroadcast(); }
+}
+function hostStart() {
+  if (!isHost() || mp.phase !== 'lobby') return;
+  for (const p of mp.hp.values()) p.st = blankSt(); mp.phase = 'playing'; hostBroadcast();
+}
+function hostToLobby() {
+  if (!isHost() || mp.phase !== 'results') return;
+  for (const p of mp.hp.values()) p.st = blankSt(); mp.phase = 'lobby'; hostBroadcast();
+}
+
+/* ---------- cliente ---------- */
+function clientOnData(d) {
+  if (!mp || !d || typeof d.t !== 'string') return;
+  if (d.t === 'welcome') { mp.me.pid = d.pid; mp.code = d.code || mp.code; enterLobby(); }
+  else if (d.t === 'room') applyRoom(d);
+  else if (d.t === 'chat') addChat({ sys: !!d.sys, pid: d.pid, name: cleanName(d.name), text: String(d.text || '').slice(0, 200) });
+  else if (d.t === 'atk') applyAtk(d.kind, cleanName(d.from));
+  else if (d.t === 'reject') { const w = d.why || 'Não foi possível entrar.'; mpTeardown(); goMenu(); mpOpenMenu(); mpStatus(w, true); }
+  else if (d.t === 'bye') mpLost('O host encerrou a sala.');
+}
+function mpSend(msg) { if (!mp) return; if (isHost()) return; if (mp.hostConn && mp.hostConn.open) { try { mp.hostConn.send(msg); } catch (e) { } } }
+
+/* ---------- estado compartilhado ---------- */
+function applyRoom(snap) {
+  if (!mp || !Array.isArray(snap.players)) return;
+  const was = mp.phase; mp.players = snap.players; mp.phase = snap.phase; mp.hostPid = snap.hostPid;
+  renderLobby(); renderBoard(); renderEnd(); voiceSync();
+  if (snap.phase === 'playing' && !mp.inMatch) beginMatch();
+  else if (snap.phase === 'lobby' && (mp.inMatch || state === 'mpend')) toLobby();
+  else if (snap.phase === 'results' && was !== 'results' && state === 'playing') { /* ainda jogando? o host só encerra quando todos caíram */ }
+}
+function beginMatch() {
+  mp.inMatch = true; setChatOpen(false); initAudio(); newGame(); renderBoard();
+}
+function toLobby() {
+  mp.inMatch = false; idleReset(); state = 'lobby'; show('lobby'); setChatOpen(true); renderLobby(); renderBoard();
+}
+function mpTick(dt) {
+  if (!mp) return; mp.tick += dt;
+  if (mp.inMatch && mp.tick > .25) { mp.tick = 0; mpSendState(); }
+}
+function mpSendState() {
+  if (!mp || !mp.me.pid) return;
+  const st = { level, score, hits, req: required, lives: Math.max(0, lives), combo, alive: state !== 'mpend' };
+  if (isHost()) { const p = mp.hp.get(mp.me.pid); if (p) { setSt(p, st); mp.dirty = true; checkResults(); } } else mpSend({ t: 'st', ...st });
+}
+function mpGameOver() {
+  state = 'mpend'; SFX.over(); if (score > best) { best = score; localStorage.setItem('capivarovisk_best', best); }
+  mpSendState(); $('hud').classList.add('hidden'); renderer.domElement.classList.remove('aiming'); reticle.visible = false;
+  show('mpend'); setChatOpen(true); renderEnd();
+}
+function mpSendAtk() {
+  const kind = pick(Object.keys(ATKS));
+  if (isHost()) hostRouteAtk(mp.me.pid, kind); else mpSend({ t: 'atk', kind });
+}
+function applyAtk(kind, from) {
+  if (!ATKS[kind] || state !== 'playing') return;
+  if (kind === 'moscas') { for (let i = 0; i < 2; i++) { const f = makeFly(); f.temp = T + 10; flies.push(f); } }
+  else if (kind === 'espirro') { if (sneeze.state === 'none') { sabo.sneeze = true; sneeze.state = 'warn'; sneeze.t = 1; popAt(noseWorld(realNose).add(V3(0, .5, 0)), 'ah... ahh...', 'bad'); } }
+  else if (kind === 'tremedeira') sabo.shake = 8;
+  else if (kind === 'borrao') { sabo.blur = 6; renderer.domElement.style.filter = 'blur(3px)'; }
+  toast(from + ' te mandou ' + ATKS[kind] + '!', 'bad'); SFX.buzz(); shake = Math.max(shake, .2);
+}
+function sabTick(dt) {
+  if (sabo.shake > 0) sabo.shake = Math.max(0, sabo.shake - dt);
+  if (sabo.blur > 0) { sabo.blur -= dt; if (sabo.blur <= 0) { sabo.blur = 0; renderer.domElement.style.filter = ''; } }
+}
+
+/* ---------- interface ---------- */
+function rowEl(p, i, cls) {
+  const r = document.createElement('div'); r.className = 'pl' + (cls || '') + (p.pid === mp.me.pid ? ' me' : '') + (p.st && !p.st.alive && mp.phase !== 'lobby' ? ' dead' : ''); r.dataset.pid = p.pid;
+  const dot = document.createElement('span'); dot.className = 'dot'; r.appendChild(dot);
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (i != null ? (i + 1) + '. ' : '') + p.name + (p.host ? ' 👑' : '') + (p.pid === mp.me.pid ? ' (você)' : '') + (p.mic ? ' 🎤' : ''); r.appendChild(nm);
+  return r;
+}
+function renderLobby() {
+  if (!mp) return; $('lobbyCode').textContent = mp.code;
+  $('lobbyPlayers').replaceChildren(...mp.players.map(p => rowEl(p)));
+  const host = isHost(), inLobby = mp.phase === 'lobby';
+  $('btnStart').classList.toggle('hidden', !host); $('lobbyWait').classList.toggle('hidden', host);
+  $('btnStart').textContent = '▶ Iniciar partida (' + mp.players.length + (mp.players.length === 1 ? ' jogador)' : ' jogadores)'); $('btnStart').disabled = !inLobby;
+  updSpeaking();
+}
+function renderBoard() {
+  const b = $('mpBoard'); if (!mp || !mp.inMatch) { b.classList.add('hidden'); return; } b.classList.remove('hidden');
+  const ps = [...mp.players].sort((a, c) => c.st.score - a.st.score);
+  b.replaceChildren(...ps.map(p => {
+    const r = document.createElement('div'); r.className = 'br' + (p.pid === mp.me.pid ? ' me' : '') + (p.st.alive ? '' : ' dead'); r.dataset.pid = p.pid;
+    const dot = document.createElement('span'); dot.className = 'dot'; r.appendChild(dot);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name; r.appendChild(nm);
+    const lv = document.createElement('span'); lv.className = 'lv'; lv.textContent = 'N' + p.st.level; r.appendChild(lv);
+    const sc = document.createElement('span'); sc.textContent = p.st.score.toLocaleString('pt-BR'); r.appendChild(sc);
+    const hp = document.createElement('span'); hp.textContent = '♥'.repeat(p.st.lives); hp.style.color = '#e8232f'; r.appendChild(hp);
+    return r;
+  }));
+  updSpeaking();
+}
+function renderEnd() {
+  if (!mp || (state !== 'mpend')) return;
+  const ps = [...mp.players].sort((a, c) => c.st.score - a.st.score), done = mp.phase === 'results';
+  const medals = ['🥇', '🥈', '🥉'];
+  $('endRank').replaceChildren(...ps.map((p, i) => {
+    const r = rowEl(p, null, ''); r.classList.remove('dead'); r.querySelector('.nm').textContent = (done ? (medals[i] || (i + 1) + '.') : (p.st.alive ? '⏳' : '✔')) + ' ' + p.name + (p.pid === mp.me.pid ? ' (você)' : '') + ' — nível ' + p.st.level;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = p.st.score.toLocaleString('pt-BR'); r.appendChild(sc); return r;
+  }));
+  if (done) { $('endTitle').textContent = ps.length > 1 ? '🏆 ' + ps[0].name + ' venceu!' : 'Fim de jogo'; $('endNote').textContent = isHost() ? 'Todos terminaram. Volte para a sala para jogar de novo.' : 'Aguardando o host abrir uma nova partida...'; }
+  else { const left = ps.filter(p => p.st.alive).length; $('endTitle').textContent = 'Você caiu!'; $('endNote').textContent = 'Aguardando ' + left + ' jogador' + (left === 1 ? '' : 'es') + ' terminar' + (left === 1 ? '' : 'em') + '...'; }
+  $('btnBackLobby').classList.toggle('hidden', !(isHost() && done)); updSpeaking();
+}
+function updSpeaking() {
+  if (!mp) return; document.querySelectorAll('[data-pid]').forEach(el => el.classList.toggle('talk', !!mp.speak[el.dataset.pid]));
+}
+
+/* ---------- chat ---------- */
+let chatOpen = true;
+function setChatOpen(open, focus) {
+  chatOpen = open; const d = $('chatDock'); d.classList.toggle('collapsed', !open);
+  if (open) { mp && (mp.unread = 0); updBadge(); $('chatLog').scrollTop = 1e9; if (focus) setTimeout(() => $('chatInput').focus(), 0); } else $('chatInput').blur();
+}
+function updBadge() { const b = $('chatBadge'); const n = mp ? mp.unread : 0; b.textContent = n; b.classList.toggle('hidden', !n || chatOpen); }
+function addChat(m) {
+  if (!mp) return; mp.chat.push(m);
+  const row = document.createElement('div'); row.className = 'msg' + (m.sys ? ' sys' : '');
+  if (!m.sys) { const b = document.createElement('b'); b.textContent = m.name + ': '; row.appendChild(b); }
+  row.appendChild(document.createTextNode(m.text)); const log = $('chatLog'); log.appendChild(row);
+  while (log.children.length > 80) log.firstChild.remove(); log.scrollTop = 1e9;
+  setTimeout(() => row.classList.add('old'), 9000);
+  if (!chatOpen && !m.sys && m.pid !== mp.me.pid) { mp.unread++; updBadge(); }
+  if (!m.sys && m.pid !== (mp && mp.me.pid)) SFX.click();
+}
+function sendChat(text) {
+  text = String(text || '').trim().slice(0, 200); if (!text || !mp) return;
+  if (isHost()) hostChat(mp.me.pid, text); else mpSend({ t: 'chat', text });
+}
+
+/* ---------- voz (WebRTC, malha) ---------- */
+const voice = { ctx: null, dest: null, micStream: null, micSrc: null, micAn: null, micOn: false, deaf: false, audios: {}, an: {}, timer: 0 };
+function voiceInit() {
+  if (voice.ctx) { if (voice.ctx.state === 'suspended') voice.ctx.resume(); return; }
+  try {
+    voice.ctx = new (window.AudioContext || window.webkitAudioContext)(); voice.dest = voice.ctx.createMediaStreamDestination();
+    const g = voice.ctx.createGain(); g.gain.value = 0; const o = voice.ctx.createOscillator(); o.connect(g).connect(voice.dest); o.start(); // mantém a faixa de áudio ativa
+  } catch (e) { voice.ctx = null; voice.dest = null; }
+}
+function voiceSync() {
+  if (!mp || !voice.dest || !mp.peer || mp.peer.destroyed) return;
+  const ids = new Set(mp.players.map(p => p.pid)); const now = performance.now();
+  for (const pid in mp.calls) if (!ids.has(pid)) { try { mp.calls[pid].close(); } catch (e) { } delete mp.calls[pid]; detachRemote(pid); }
+  for (const p of mp.players) {
+    if (p.pid === mp.me.pid || mp.calls[p.pid] || mp.me.pid > p.pid || now - (mp.callAt[p.pid] || 0) < 4000) continue; // só o menor ID liga (evita ligação dupla)
+    mp.callAt[p.pid] = now; const call = mp.peer.call(p.pid, voice.dest.stream); if (!call) continue; mp.calls[p.pid] = call; wireCall(p.pid, call);
+  }
+}
+function wireCall(pid, call) {
+  call.on('stream', rs => attachRemote(pid, rs));
+  const drop = () => { if (mp && mp.calls[pid] === call) delete mp.calls[pid]; detachRemote(pid); };
+  call.on('close', drop); call.on('error', drop);
+}
+function attachRemote(pid, stream) {
+  detachRemote(pid);
+  const a = document.createElement('audio'); a.autoplay = true; a.srcObject = stream; a.muted = voice.deaf; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); a.play().catch(() => { });
+  voice.audios[pid] = a;
+  if (voice.ctx) { try { const an = voice.ctx.createAnalyser(); an.fftSize = 256; voice.ctx.createMediaStreamSource(stream).connect(an); voice.an[pid] = { an, buf: new Uint8Array(an.fftSize) }; } catch (e) { } }
+  if (!voice.timer) voice.timer = setInterval(voiceMeter, 140);
+}
+function detachRemote(pid) {
+  const a = voice.audios[pid]; if (a) { a.srcObject = null; a.remove(); delete voice.audios[pid]; } delete voice.an[pid]; if (mp) { mp.speak[pid] = false; updSpeaking(); }
+}
+function levelOf(x) { x.an.getByteTimeDomainData(x.buf); let s = 0; for (let i = 0; i < x.buf.length; i++) { const v = (x.buf[i] - 128) / 128; s += v * v; } return Math.sqrt(s / x.buf.length); }
+function voiceMeter() {
+  if (!mp) return; let ch = false;
+  for (const pid in voice.an) { const on = levelOf(voice.an[pid]) > .02; if (mp.speak[pid] !== on) { mp.speak[pid] = on; ch = true; } }
+  if (voice.micOn && voice.micAn) { const on = levelOf({ an: voice.micAn, buf: voice.micBuf }) > .02; if (mp.speak[mp.me.pid] !== on) { mp.speak[mp.me.pid] = on; ch = true; } }
+  else if (mp.speak[mp.me.pid]) { mp.speak[mp.me.pid] = false; ch = true; }
+  if (ch) updSpeaking();
+}
+async function toggleMic() {
+  if (!mp) return; voiceInit(); if (!voice.ctx) return toast('Seu navegador não suporta voz.', 'bad'); if (voice.ctx.state === 'suspended') voice.ctx.resume();
+  if (!voice.micOn) {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem acesso (use https)');
+      if (!voice.micStream) voice.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (!voice.micSrc) { voice.micSrc = voice.ctx.createMediaStreamSource(voice.micStream); voice.micAn = voice.ctx.createAnalyser(); voice.micAn.fftSize = 256; voice.micBuf = new Uint8Array(256); voice.micSrc.connect(voice.micAn); }
+      voice.micSrc.connect(voice.dest); voice.micOn = true;
+      if (!voice.timer) voice.timer = setInterval(voiceMeter, 140);
+    } catch (e) { toast('Não consegui usar o microfone: ' + (e.name === 'NotAllowedError' ? 'permita o acesso no navegador.' : (e.message || e)), 'bad'); return; }
+  } else { try { voice.micSrc.disconnect(voice.dest); } catch (e) { } voice.micOn = false; }
+  if (isHost()) { const p = mp.hp.get(mp.me.pid); if (p) { p.mic = voice.micOn; hostBroadcast(); } } else mpSend({ t: 'mic', on: voice.micOn });
+  updVoiceUI();
+}
+function toggleDeaf() { voice.deaf = !voice.deaf; for (const pid in voice.audios) voice.audios[pid].muted = voice.deaf; updVoiceUI(); }
+function updVoiceUI() {
+  const m = voice.micOn, d = voice.deaf;
+  [['btnMicL', '🎤 Microfone: ' + (m ? 'LIGADO' : 'desligado')], ['btnMic', '🎤 ' + (m ? 'on' : 'off')]].forEach(([id, t]) => { $(id).textContent = t; $(id).classList.toggle('on', m); });
+  [['btnDeafL', '🔊 Som da sala: ' + (d ? 'mudo' : 'ligado')], ['btnDeaf', d ? '🔇 mudo' : '🔊 som']].forEach(([id, t]) => { $(id).textContent = t; $(id).classList.toggle('on', d); });
+}
+function voiceStop() {
+  for (const pid in voice.audios) { voice.audios[pid].srcObject = null; voice.audios[pid].remove(); } voice.audios = {}; voice.an = {};
+  try { voice.micSrc && voice.micSrc.disconnect(); } catch (e) { } voice.micSrc = null; voice.micAn = null;
+  if (voice.micStream) { voice.micStream.getTracks().forEach(t => t.stop()); voice.micStream = null; }
+  voice.micOn = false; voice.deaf = false; clearInterval(voice.timer); voice.timer = 0;
+}
+
+/* ---------- sair ---------- */
+function mpTeardown() {
+  if (!mp) return; const m = mp; mp = null; clearInterval(m.flushTimer);
+  try { if (m.role === 'host') for (const pid in m.conns) { try { m.conns[pid].send({ t: 'bye' }); } catch (e) { } } } catch (e) { }
+  setTimeout(() => { try { for (const pid in m.conns) m.conns[pid].close(); m.hostConn && m.hostConn.close(); m.peer.destroy(); } catch (e) { } }, m.role === 'host' ? 250 : 0);
+  for (const pid in m.calls) { try { m.calls[pid].close(); } catch (e) { } }
+  voiceStop();
+  $('chatDock').classList.add('hidden'); $('chatLog').replaceChildren(); $('mpBoard').classList.add('hidden'); $('toasts').replaceChildren();
+  $('btnPause').textContent = '❚❚ pausa'; $('btnMic').classList.add('hidden'); $('btnDeaf').classList.add('hidden'); $('btnGo').textContent = 'BORA CUTUCAR!';
+  renderer.domElement.style.filter = ''; sabo.shake = 0; sabo.blur = 0; sabo.sneeze = false; updVoiceUI();
+}
+function mpLost(msg) { if (!mp) return; mpTeardown(); goMenu(); toast(msg, 'bad'); }
+function mpLeaveAsk() { if (!mp) return; if (mp.inMatch && state !== 'mpend' && !confirm('Sair da partida e da sala?')) return; SFX.click(); mpTeardown(); goMenu(); }
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => window.prompt('Copie:', text));
+  else window.prompt('Copie:', text);
+}
+
+/* ---------- ligações da interface ---------- */
+$('btnMulti').onclick = mpOpenMenu;
+$('btnMpBack').onclick = () => { SFX.click(); goMenu(); };
+$('btnCreate').onclick = createRoom;
+$('btnJoin').onclick = () => joinRoom($('mpCode').value);
+$('mpCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom($('mpCode').value); });
+$('mpCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+$('btnLeave').onclick = mpLeaveAsk; $('btnEndLeave').onclick = mpLeaveAsk;
+$('btnStart').onclick = () => { initAudio(); SFX.click(); hostStart(); };
+$('btnBackLobby').onclick = () => { SFX.click(); hostToLobby(); };
+$('btnCopyCode').onclick = () => mp && copyText(mp.code, 'Código copiado: ' + mp.code);
+$('btnCopyLink').onclick = () => mp && copyText(location.origin + location.pathname + '?sala=' + mp.code, 'Link copiado!');
+$('btnMicL').onclick = $('btnMic').onclick = toggleMic; $('btnDeafL').onclick = $('btnDeaf').onclick = toggleDeaf;
+$('chatToggle').onclick = () => setChatOpen(!chatOpen, !chatOpen);
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); const i = $('chatInput'); sendChat(i.value); i.value = ''; if (state === 'playing' || state === 'briefing') setChatOpen(false); });
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Escape') { $('chatInput').blur(); if (state === 'playing' || state === 'briefing') setChatOpen(false); } });
+addEventListener('beforeunload', () => { if (mp && mp.role === 'host') hostSend({ t: 'bye' }); });
+{ const q = new URLSearchParams(location.search).get('sala'); if (q) { setTimeout(() => { mpOpenMenu(); $('mpCode').value = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }, 0); } }
 
 goMenu();
 $('loading').remove();
