@@ -155,6 +155,7 @@
   "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
@@ -1140,17 +1141,24 @@ $('btnGLB').onclick = () => {
   }, err => { restore(); alert('Não deu pra exportar: ' + err); }, { binary: true });
 };
 
-/* ================= MULTIJOGADOR (WebRTC via PeerJS) =================
-   Topologia: o host cria um peer com ID = prefixo + código da sala. Os outros entram
-   por esse ID (via servidor de sinalização público do PeerJS) e a conexão passa a ser
-   direta entre navegadores (STUN/TURN cuidam de redes diferentes).
-   Dados: estrela (tudo passa pelo host). Voz: malha (cada par se chama). */
-const ROOM_PREFIX = 'capivarovisk-v1-', MAXP = 6, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/* ================= MULTIJOGADOR (MQTT via WebSocket + voz WebRTC) =================
+   Dados (sala, placar, chat, sabotagens): topologia em estrela, tudo passa pelo host, por
+   brokers MQTT públicos acessados por WebSocket (wss). Isso funciona entre QUALQUER redes,
+   sem NAT/TURN. O host fica conectado a todos os brokers; cada jogador usa o que responder.
+   Voz: WebRTC (PeerJS) em malha. Entre redes mais rígidas precisa de TURN (opcional abaixo). */
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const TOPIC = 'capivarovisk/v2/';
+// Opcional: para a voz funcionar em redes rígidas (4G, empresas) cole aqui um servidor TURN seu, ex.:
+// { urls: 'turn:SEU-SERVIDOR:3478', username: 'USUARIO', credential: 'SENHA' }
+const TURN_SERVERS = [];
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:global.stun.twilio.com:3478'] }, ...TURN_SERVERS] };
+const MAXP = 6, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PID_RE = /^[a-z0-9]{6,16}$/;
 const ATKS = { moscas: '🪰 moscas', espirro: '🤧 um espirro', tremedeira: '🫨 tremedeira', borrao: '🌫️ névoa' };
 const blankSt = () => ({ level: 1, score: 0, hits: 0, req: 4, lives: 3, alive: true, combo: 0 });
 const num = (v, a, b) => clamp(Number.isFinite(+v) ? Math.round(+v) : 0, a, b);
 const cleanName = n => (String(n || '').replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 14)) || 'Capi';
 function randCode() { const a = new Uint8Array(5); crypto.getRandomValues(a); return [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
+function rid() { const a = new Uint8Array(10); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); }
 let myName = (localStorage.getItem('capivarovisk_name') || '') || ('Capi' + (100 + ((Math.random() * 900) | 0)));
 
 function toast(text, cls = '') {
@@ -1160,121 +1168,134 @@ function toast(text, cls = '') {
 function mpStatus(msg, bad) { const el = $('mpStatus'); el.textContent = msg || ''; el.style.color = bad ? '#c0392b' : ''; }
 function errText(err) {
   const t = err && err.type;
-  if (t === 'peer-unavailable') return 'Sala não encontrada. Confira o código.';
-  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Não consegui falar com o servidor de salas. Verifique a internet.';
-  if (t === 'webrtc') return 'A conexão direta falhou (a rede pode estar bloqueando).';
-  if (t === 'browser-incompatible') return 'Este navegador não suporta conexão direta (WebRTC).';
-  return 'Erro de rede' + (err && err.message ? ': ' + err.message : '.');
+  if (t === 'peer-unavailable') return 'o outro jogador ainda não está pronto.';
+  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'sem acesso ao servidor de voz.';
+  if (t === 'webrtc') return 'a rede bloqueou a conexão direta.';
+  if (t === 'browser-incompatible') return 'navegador sem suporte a WebRTC.';
+  return (err && err.message) || 'erro desconhecido.';
 }
-const mpMe = () => mp && mp.players.find(p => p.pid === mp.me.pid);
 const isHost = () => mp && mp.role === 'host';
-function newMp(role, code, peer) {
-  return { role, code, peer, conns: {}, hostConn: null, hp: new Map(), me: { pid: null, name: myName }, players: [], phase: 'lobby', inMatch: false,
-    tick: 0, dirty: false, flushTimer: 0, calls: {}, callAt: {}, chat: [], unread: 0, speak: {}, atkAt: {}, chatAt: {}, hostPid: null };
+const vId = pid => 'cv1-' + mp.code + '-' + pid;
+const nameOf = pid => { const p = mp && mp.players.find(x => x.pid === pid); return p ? p.name : 'jogador'; };
+function newMp(role, code) {
+  return { role, code, net: null, link: null, hp: new Map(), me: { pid: null, name: myName }, players: [], phase: 'lobby', inMatch: false,
+    tick: 0, dirty: false, flushTimer: 0, hbTimer: 0, helloTimer: 0, lastHost: 0, vpeer: null, vready: false, vtries: {}, calls: {}, callAt: {},
+    chat: [], unread: 0, speak: {}, atkAt: {}, chatAt: {}, hostPid: null };
 }
 function idleReset() {
   clearEntities(); auraTime = 0; level = 1; cfg = {};
   $('hud').classList.add('hidden'); renderer.domElement.classList.remove('aiming'); reticle.visible = false; controls.enabled = false;
 }
 
+/* ---------- transporte MQTT ---------- */
+function netOpen(code, role, pid) {
+  const base = TOPIC + code, net = { base, links: [], onLink: null, onMsg: null };
+  const will = role === 'host' ? { topic: base + '/a', payload: JSON.stringify({ t: 'bye' }) } : { topic: base + '/h', payload: JSON.stringify({ f: pid, t: 'bye' }) };
+  BROKERS.forEach(url => {
+    const c = mqtt.connect(url, { clientId: 'cv_' + pid + '_' + Math.random().toString(36).slice(2, 6), keepalive: 30, reconnectPeriod: 2500, connectTimeout: 9000, clean: true, will });
+    const link = { url, c, open: false };
+    c.on('connect', () => { link.open = true; c.subscribe(role === 'host' ? base + '/h' : base + '/a', err => { if (!err && net.onLink) net.onLink(link); }); });
+    c.on('close', () => { link.open = false; });
+    c.on('error', () => { });
+    c.on('message', (tp, buf) => {
+      let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
+      if (m && typeof m === 'object' && !Array.isArray(m) && net.onMsg) net.onMsg(link, m);
+    });
+    net.links.push(link);
+  });
+  return net;
+}
+function netPub(net, suffix, msg, only) {
+  const s = JSON.stringify(msg);
+  for (const l of (only ? [only] : net.links)) { if (l.open) { try { l.c.publish(net.base + '/' + suffix, s); } catch (e) { } } }
+}
+function netClose(net, keep) { for (const l of net.links) { if (l !== keep) { try { l.c.end(); } catch (e) { } } } }
+const anyOpen = net => net.links.some(l => l.open);
+
 /* ---------- criar / entrar ---------- */
 function mpOpenMenu() {
   initAudio(); SFX.click(); state = 'mpmenu'; show('mpmenu');
-  $('mpName').value = myName; mpStatus(window.Peer ? '' : 'A biblioteca de rede não carregou. Verifique a internet e recarregue a página.', !window.Peer);
+  $('mpName').value = myName; mpStatus(window.mqtt ? '' : 'A biblioteca de rede não carregou. Verifique a internet e recarregue a página.', !window.mqtt);
 }
 function saveName() { myName = cleanName($('mpName').value); $('mpName').value = myName; localStorage.setItem('capivarovisk_name', myName); }
 function createRoom() {
-  if (!window.Peer) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
+  if (!window.mqtt) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
   if (mp) return; saveName(); initAudio(); voiceInit(); mpStatus('Criando sala...'); SFX.click();
-  let tries = 0;
-  const attempt = () => {
-    const code = randCode(); let opened = false; const peer = new Peer(ROOM_PREFIX + code, { debug: 1 });
-    const guard = setTimeout(() => { if (!opened) { peer.destroy(); mpStatus('O servidor de salas não respondeu. Tente de novo.', true); } }, 15000);
-    peer.on('open', id => {
-      opened = true; clearTimeout(guard);
-      mp = newMp('host', code, peer); mp.me.pid = id; mp.hostPid = id;
-      mp.hp.set(id, { pid: id, name: myName, host: true, mic: false, st: blankSt() });
-      mp.flushTimer = setInterval(() => { if (mp && mp.dirty) hostBroadcast(); }, 250);
-      wirePeer(peer); peer.on('connection', hostAccept);
-      enterLobby(); hostBroadcast(); hostSystem('Sala criada. Compartilhe o código ' + code + '!');
-    });
-    peer.on('error', err => {
-      if (!opened) { clearTimeout(guard); peer.destroy(); if (err.type === 'unavailable-id' && tries++ < 6) return attempt(); return mpStatus(errText(err), true); }
-      mpPeerError(err);
-    });
+  const code = randCode(), pid = rid(); const m = mp = newMp('host', code); m.me.pid = pid; m.hostPid = pid;
+  m.hp.set(pid, { pid, name: myName, host: true, mic: false, seen: 0, st: blankSt() });
+  m.net = netOpen(code, 'host', pid); let ready = false;
+  m.net.onMsg = (link, msg) => { if (mp === m) hostOnData(msg); };
+  const guard = setTimeout(() => { if (!ready && mp === m) { mpTeardown(); mpStatus('Não consegui falar com o servidor de salas. Verifique a internet e tente de novo.', true); } }, 12000);
+  m.net.onLink = () => {
+    if (ready || mp !== m) return; ready = true; clearTimeout(guard);
+    m.flushTimer = setInterval(() => { if (mp && mp.dirty) hostBroadcast(); }, 250);
+    m.hbTimer = setInterval(() => {
+      if (!mp) return; hostSend({ t: 'hb' }); const now = performance.now();
+      for (const p of [...mp.hp.values()]) if (!p.host && now - p.seen > 15000) hostRemove(p.pid);
+    }, 4000);
+    enterLobby(); hostBroadcast(); hostSystem('Sala criada. Compartilhe o código ' + code + '!');
   };
-  attempt();
 }
 function joinRoom(raw) {
-  if (!window.Peer) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
+  if (!window.mqtt) return mpStatus('A biblioteca de rede não carregou. Recarregue a página.', true);
   if (mp) return;
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 5) return mpStatus('O código tem 5 letras/números.', true);
   saveName(); initAudio(); voiceInit(); mpStatus('Procurando a sala ' + code + '...'); SFX.click();
-  const peer = new Peer(undefined, { debug: 1 }); let done = false;
-  const fail = msg => { if (done) return; done = true; clearTimeout(guard); try { peer.destroy(); } catch (e) { } if (mp && mp.peer === peer) mp = null; mpStatus(msg, true); if (state !== 'mpmenu') { goMenu(); mpOpenMenu(); mpStatus(msg, true); } };
-  const guard = setTimeout(() => fail('Sem resposta da sala. Ela existe? A rede pode estar bloqueando a conexão.'), 20000);
-  peer.on('error', err => { if (!done) fail(errText(err)); else mpPeerError(err); });
-  peer.on('open', id => {
-    const conn = peer.connect(ROOM_PREFIX + code, { reliable: true, serialization: 'json' });
-    mp = newMp('client', code, peer); mp.me.pid = id; mp.hostConn = conn; mp.hostPid = ROOM_PREFIX + code;
-    conn.on('open', () => conn.send({ t: 'hello', name: myName }));
-    conn.on('data', d => { if (!done && d && (d.t === 'welcome' || d.t === 'reject')) { done = true; clearTimeout(guard); } clientOnData(d); });
-    conn.on('close', () => { if (!done) fail('Não consegui entrar na sala.'); else mpLost('A sala foi encerrada ou a conexão caiu.'); });
-    conn.on('error', () => { if (!done) fail('Não consegui entrar na sala.'); });
-    wirePeer(peer);
-  });
-}
-function wirePeer(peer) {
-  peer.on('call', call => { call.answer(voice.dest ? voice.dest.stream : undefined); wireCall(call.peer, call); mp && (mp.calls[call.peer] = call); });
-  peer.on('disconnected', () => { setTimeout(() => { try { if (mp && mp.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) { } }, 1500); });
-}
-function mpPeerError(err) {
-  if (!err) return; if (err.type === 'peer-unavailable') return; // alguém que já saiu
-  if (err.type === 'disconnected' || err.type === 'network' || err.type === 'socket-closed') return; // reconecta sozinho
-  toast(errText(err), 'bad');
+  const pid = rid(); const m = mp = newMp('client', code); m.me.pid = pid; m.hostPid = null; m.lastHost = performance.now();
+  m.net = netOpen(code, 'client', pid);
+  const hello = () => { if (mp === m && !m.link) netPub(m.net, 'h', { f: pid, t: 'hello', name: myName }); };
+  const fail = msg => { if (mp !== m) return; mpTeardown(); state = 'mpmenu'; show('mpmenu'); mpStatus(msg, true); };
+  const guard = setTimeout(() => { if (mp === m && !m.link) fail(anyOpen(m.net) ? 'Sala não encontrada. Confira o código (ou o host já saiu).' : 'Não consegui falar com o servidor de salas. Verifique a internet.'); }, 14000);
+  m.net.onLink = hello; m.helloTimer = setInterval(hello, 1500);
+  m.net.onMsg = (link, msg) => {
+    if (mp !== m || (msg.to && msg.to !== pid)) return; m.lastHost = performance.now();
+    if (!m.link) {
+      if (msg.t === 'reject') { clearTimeout(guard); return fail(String(msg.why || 'Não foi possível entrar.')); }
+      if (msg.t !== 'welcome') return;
+      clearTimeout(guard); clearInterval(m.helloTimer); m.link = link; netClose(m.net, link); m.code = msg.code || code;
+      m.hbTimer = setInterval(() => { if (!mp) return; mpSend({ t: 'ping' }); if (performance.now() - mp.lastHost > 15000) mpLost('Perdi a conexão com o host.'); }, 4000);
+      enterLobby(); return;
+    }
+    clientOnData(msg);
+  };
 }
 function enterLobby() {
   mpStatus(''); idleReset(); state = 'lobby'; show('lobby'); $('chatDock').classList.remove('hidden'); setChatOpen(true);
-  $('btnPause').textContent = '✕ sair'; $('btnMic').classList.remove('hidden'); $('btnDeaf').classList.remove('hidden'); updVoiceUI(); renderLobby();
+  $('btnPause').textContent = '✕ sair'; $('btnMic').classList.remove('hidden'); $('btnDeaf').classList.remove('hidden'); updVoiceUI(); renderLobby(); voiceStart();
 }
 
 /* ---------- host ---------- */
-function hostAccept(conn) {
-  conn.on('data', d => hostOnData(conn, d));
-  conn.on('close', () => hostRemove(conn.peer));
-  conn.on('error', () => hostRemove(conn.peer));
-}
-function hostOnData(conn, d) {
+function hostOnData(d) {
   if (!mp || !d || typeof d.t !== 'string') return;
-  const pid = conn.peer;
+  const pid = d.f; if (typeof pid !== 'string' || !PID_RE.test(pid) || pid === mp.me.pid) return;
+  const known = mp.hp.get(pid); if (known) known.seen = performance.now();
   if (d.t === 'hello') {
-    if (mp.hp.has(pid)) return;
-    if (mp.phase !== 'lobby') return rejectConn(conn, 'Partida em andamento. Espere a próxima rodada.');
-    if (mp.hp.size >= MAXP) return rejectConn(conn, 'Sala cheia (' + MAXP + ' jogadores).');
+    if (known) return hostSend({ t: 'welcome', code: mp.code }, pid); // reenvio (welcome perdido)
+    if (mp.phase !== 'lobby') return hostSend({ t: 'reject', why: 'Partida em andamento. Espere a próxima rodada.' }, pid);
+    if (mp.hp.size >= MAXP) return hostSend({ t: 'reject', why: 'Sala cheia (' + MAXP + ' jogadores).' }, pid);
     let name = cleanName(d.name); const names = new Set([...mp.hp.values()].map(p => p.name));
     for (let i = 2; names.has(name); i++) name = cleanName(d.name).slice(0, 11) + ' ' + i;
-    mp.conns[pid] = conn; mp.hp.set(pid, { pid, name, host: false, mic: false, st: blankSt() });
-    conn.send({ t: 'welcome', pid, code: mp.code }); hostSystem(name + ' entrou na sala.'); hostBroadcast();
+    mp.hp.set(pid, { pid, name, host: false, mic: false, seen: performance.now(), st: blankSt() });
+    hostSend({ t: 'welcome', code: mp.code }, pid); hostSystem(name + ' entrou na sala.'); hostBroadcast();
     return;
   }
-  const p = mp.hp.get(pid); if (!p) return;
+  const p = known; if (!p) return;
   if (d.t === 'chat') hostChat(pid, d.text);
   else if (d.t === 'st') { setSt(p, d); mp.dirty = true; checkResults(); }
   else if (d.t === 'atk') hostRouteAtk(pid, d.kind);
   else if (d.t === 'mic') { p.mic = !!d.on; mp.dirty = true; }
+  else if (d.t === 'bye') hostRemove(pid);
 }
-function rejectConn(conn, why) { try { conn.send({ t: 'reject', why }); } catch (e) { } setTimeout(() => { try { conn.close(); } catch (e) { } }, 400); }
 function setSt(p, d) {
   const s = p.st; s.level = num(d.level, 1, 999); s.score = num(d.score, 0, 1e9); s.hits = num(d.hits, 0, 99); s.req = num(d.req, 1, 99);
   s.lives = num(d.lives, 0, 3); s.combo = num(d.combo, 0, 999); s.alive = !!d.alive;
 }
 function hostRemove(pid) {
   if (!mp || !mp.hp.has(pid) || pid === mp.me.pid) return;
-  const p = mp.hp.get(pid); mp.hp.delete(pid); try { mp.conns[pid] && mp.conns[pid].close(); } catch (e) { } delete mp.conns[pid];
-  hostSystem(p.name + ' saiu da sala.'); if (mp.phase === 'playing') checkResults(); hostBroadcast();
+  const p = mp.hp.get(pid); mp.hp.delete(pid); hostSystem(p.name + ' saiu da sala.'); if (mp.phase === 'playing') checkResults(); hostBroadcast();
 }
-function hostSend(msg, exceptPid) { for (const pid in mp.conns) { if (pid !== exceptPid && mp.conns[pid].open) { try { mp.conns[pid].send(msg); } catch (e) { } } } }
+function hostSend(msg, toPid) { if (mp && mp.net) netPub(mp.net, 'a', toPid ? { ...msg, to: toPid } : msg); }
 function hostBroadcast() {
   if (!mp || !isHost()) return; mp.dirty = false;
   const snap = { t: 'room', code: mp.code, phase: mp.phase, hostPid: mp.me.pid, players: [...mp.hp.values()].map(p => ({ pid: p.pid, name: p.name, host: p.host, mic: p.mic, st: { ...p.st } })) };
@@ -1290,9 +1311,8 @@ function hostRouteAtk(fromPid, kind) {
   if (!ATKS[kind] || mp.phase !== 'playing') return;
   const now = performance.now(); if (now - (mp.atkAt[fromPid] || 0) < 2000) return; mp.atkAt[fromPid] = now;
   const from = mp.hp.get(fromPid); const targets = [...mp.hp.values()].filter(p => p.pid !== fromPid && p.st.alive); if (!from || !targets.length) return;
-  const to = pick(targets); const m = { t: 'atk', kind, from: from.name, to: to.name };
-  hostSystem(from.name + ' mandou ' + ATKS[kind] + ' para ' + to.name + '!');
-  if (to.pid === mp.me.pid) applyAtk(kind, from.name); else if (mp.conns[to.pid] && mp.conns[to.pid].open) mp.conns[to.pid].send(m);
+  const to = pick(targets); hostSystem(from.name + ' mandou ' + ATKS[kind] + ' para ' + to.name + '!');
+  if (to.pid === mp.me.pid) applyAtk(kind, from.name); else hostSend({ t: 'atk', kind, from: from.name }, to.pid);
 }
 function checkResults() {
   if (!mp || mp.phase !== 'playing') return;
@@ -1310,23 +1330,21 @@ function hostToLobby() {
 /* ---------- cliente ---------- */
 function clientOnData(d) {
   if (!mp || !d || typeof d.t !== 'string') return;
-  if (d.t === 'welcome') { mp.me.pid = d.pid; mp.code = d.code || mp.code; enterLobby(); }
-  else if (d.t === 'room') applyRoom(d);
+  if (d.t === 'room') applyRoom(d);
   else if (d.t === 'chat') addChat({ sys: !!d.sys, pid: d.pid, name: cleanName(d.name), text: String(d.text || '').slice(0, 200) });
   else if (d.t === 'atk') applyAtk(d.kind, cleanName(d.from));
-  else if (d.t === 'reject') { const w = d.why || 'Não foi possível entrar.'; mpTeardown(); goMenu(); mpOpenMenu(); mpStatus(w, true); }
+  else if (d.t === 'reject') mpLost(String(d.why || 'Não foi possível entrar.'));
   else if (d.t === 'bye') mpLost('O host encerrou a sala.');
 }
-function mpSend(msg) { if (!mp) return; if (isHost()) return; if (mp.hostConn && mp.hostConn.open) { try { mp.hostConn.send(msg); } catch (e) { } } }
+function mpSend(msg) { if (!mp || isHost() || !mp.net) return; netPub(mp.net, 'h', { ...msg, f: mp.me.pid }, mp.link); }
 
 /* ---------- estado compartilhado ---------- */
 function applyRoom(snap) {
   if (!mp || !Array.isArray(snap.players)) return;
-  const was = mp.phase; mp.players = snap.players; mp.phase = snap.phase; mp.hostPid = snap.hostPid;
+  mp.players = snap.players; mp.phase = snap.phase; mp.hostPid = snap.hostPid;
   renderLobby(); renderBoard(); renderEnd(); voiceSync();
   if (snap.phase === 'playing' && !mp.inMatch) beginMatch();
   else if (snap.phase === 'lobby' && (mp.inMatch || state === 'mpend')) toLobby();
-  else if (snap.phase === 'results' && was !== 'results' && state === 'playing') { /* ainda jogando? o host só encerra quando todos caíram */ }
 }
 function beginMatch() {
   mp.inMatch = true; setChatOpen(false); initAudio(); newGame(); renderBoard();
@@ -1432,8 +1450,8 @@ function sendChat(text) {
   if (isHost()) hostChat(mp.me.pid, text); else mpSend({ t: 'chat', text });
 }
 
-/* ---------- voz (WebRTC, malha) ---------- */
-const voice = { ctx: null, dest: null, micStream: null, micSrc: null, micAn: null, micOn: false, deaf: false, audios: {}, an: {}, timer: 0 };
+/* ---------- voz (WebRTC via PeerJS, malha) ---------- */
+const voice = { ctx: null, dest: null, micStream: null, micSrc: null, micAn: null, micBuf: null, micOn: false, deaf: false, audios: {}, an: {}, timer: 0 };
 function voiceInit() {
   if (voice.ctx) { if (voice.ctx.state === 'suspended') voice.ctx.resume(); return; }
   try {
@@ -1441,19 +1459,42 @@ function voiceInit() {
     const g = voice.ctx.createGain(); g.gain.value = 0; const o = voice.ctx.createOscillator(); o.connect(g).connect(voice.dest); o.start(); // mantém a faixa de áudio ativa
   } catch (e) { voice.ctx = null; voice.dest = null; }
 }
+function voiceStart() {
+  if (!mp || mp.vpeer || !window.Peer || !voice.dest) return;
+  const m = mp; let peer;
+  try { peer = new Peer(vId(m.me.pid), { debug: 1, config: ICE }); } catch (e) { return; }
+  m.vpeer = peer;
+  peer.on('open', () => { if (mp === m) { m.vready = true; voiceSync(); } });
+  peer.on('call', call => {
+    if (mp !== m) return; const pid = call.peer.slice(vId('').length);
+    call.answer(voice.dest ? voice.dest.stream : undefined); m.calls[pid] = call; wireCall(pid, call);
+  });
+  peer.on('disconnected', () => setTimeout(() => { try { if (mp === m && !peer.destroyed) peer.reconnect(); } catch (e) { } }, 1500));
+  peer.on('error', err => {
+    if (mp !== m || err.type === 'peer-unavailable') return;
+    if (!m.voiceWarned) { m.voiceWarned = true; toast('Voz indisponível: ' + errText(err), 'bad'); }
+  });
+}
 function voiceSync() {
-  if (!mp || !voice.dest || !mp.peer || mp.peer.destroyed) return;
+  if (!mp || !mp.vready || !mp.vpeer || mp.vpeer.destroyed || !voice.dest) return;
   const ids = new Set(mp.players.map(p => p.pid)); const now = performance.now();
   for (const pid in mp.calls) if (!ids.has(pid)) { try { mp.calls[pid].close(); } catch (e) { } delete mp.calls[pid]; detachRemote(pid); }
   for (const p of mp.players) {
-    if (p.pid === mp.me.pid || mp.calls[p.pid] || mp.me.pid > p.pid || now - (mp.callAt[p.pid] || 0) < 4000) continue; // só o menor ID liga (evita ligação dupla)
-    mp.callAt[p.pid] = now; const call = mp.peer.call(p.pid, voice.dest.stream); if (!call) continue; mp.calls[p.pid] = call; wireCall(p.pid, call);
+    if (p.pid === mp.me.pid || mp.calls[p.pid] || mp.me.pid > p.pid || (mp.vtries[p.pid] || 0) >= 3 || now - (mp.callAt[p.pid] || 0) < 5000) continue; // só o menor ID liga
+    mp.callAt[p.pid] = now; const call = mp.vpeer.call(vId(p.pid), voice.dest.stream); if (!call) continue; mp.calls[p.pid] = call; wireCall(p.pid, call);
   }
 }
 function wireCall(pid, call) {
+  const m = mp;
   call.on('stream', rs => attachRemote(pid, rs));
   const drop = () => { if (mp && mp.calls[pid] === call) delete mp.calls[pid]; detachRemote(pid); };
   call.on('close', drop); call.on('error', drop);
+  setTimeout(() => { // se a voz não conectar em 12s, desiste desse par e avisa
+    if (mp !== m || voice.audios[pid] || mp.calls[pid] !== call) return;
+    try { call.close(); } catch (e) { } delete mp.calls[pid]; mp.vtries[pid] = (mp.vtries[pid] || 0) + 1;
+    if (mp.vtries[pid] === 3) toast('A voz com ' + nameOf(pid) + ' não conectou (a rede de alguém bloqueia a conexão direta). O chat de texto funciona normal.', 'bad');
+    else setTimeout(voiceSync, 1000);
+  }, 12000);
 }
 function attachRemote(pid, stream) {
   detachRemote(pid);
@@ -1477,7 +1518,7 @@ async function toggleMic() {
   if (!mp) return; voiceInit(); if (!voice.ctx) return toast('Seu navegador não suporta voz.', 'bad'); if (voice.ctx.state === 'suspended') voice.ctx.resume();
   if (!voice.micOn) {
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem acesso (use https)');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem acesso ao microfone (use https)');
       if (!voice.micStream) voice.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!voice.micSrc) { voice.micSrc = voice.ctx.createMediaStreamSource(voice.micStream); voice.micAn = voice.ctx.createAnalyser(); voice.micAn.fftSize = 256; voice.micBuf = new Uint8Array(256); voice.micSrc.connect(voice.micAn); }
       voice.micSrc.connect(voice.dest); voice.micOn = true;
@@ -1502,10 +1543,10 @@ function voiceStop() {
 
 /* ---------- sair ---------- */
 function mpTeardown() {
-  if (!mp) return; const m = mp; mp = null; clearInterval(m.flushTimer);
-  try { if (m.role === 'host') for (const pid in m.conns) { try { m.conns[pid].send({ t: 'bye' }); } catch (e) { } } } catch (e) { }
-  setTimeout(() => { try { for (const pid in m.conns) m.conns[pid].close(); m.hostConn && m.hostConn.close(); m.peer.destroy(); } catch (e) { } }, m.role === 'host' ? 250 : 0);
+  if (!mp) return; const m = mp; mp = null; clearInterval(m.flushTimer); clearInterval(m.hbTimer); clearInterval(m.helloTimer);
+  try { if (m.net) { const net = m.net; if (m.role === 'host') netPub(net, 'a', { t: 'bye' }); else netPub(net, 'h', { f: m.me.pid, t: 'bye' }, m.link); setTimeout(() => netClose(net), 500); } } catch (e) { }
   for (const pid in m.calls) { try { m.calls[pid].close(); } catch (e) { } }
+  try { m.vpeer && m.vpeer.destroy(); } catch (e) { }
   voiceStop();
   $('chatDock').classList.add('hidden'); $('chatLog').replaceChildren(); $('mpBoard').classList.add('hidden'); $('toasts').replaceChildren();
   $('btnPause').textContent = '❚❚ pausa'; $('btnMic').classList.add('hidden'); $('btnDeaf').classList.add('hidden'); $('btnGo').textContent = 'BORA CUTUCAR!';
@@ -1535,7 +1576,7 @@ $('btnMicL').onclick = $('btnMic').onclick = toggleMic; $('btnDeafL').onclick = 
 $('chatToggle').onclick = () => setChatOpen(!chatOpen, !chatOpen);
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); const i = $('chatInput'); sendChat(i.value); i.value = ''; if (state === 'playing' || state === 'briefing') setChatOpen(false); });
 $('chatInput').addEventListener('keydown', e => { if (e.key === 'Escape') { $('chatInput').blur(); if (state === 'playing' || state === 'briefing') setChatOpen(false); } });
-addEventListener('beforeunload', () => { if (mp && mp.role === 'host') hostSend({ t: 'bye' }); });
+addEventListener('beforeunload', () => { if (mp && mp.net) { if (mp.role === 'host') netPub(mp.net, 'a', { t: 'bye' }); else netPub(mp.net, 'h', { f: mp.me.pid, t: 'bye' }, mp.link); } });
 { const q = new URLSearchParams(location.search).get('sala'); if (q) { setTimeout(() => { mpOpenMenu(); $('mpCode').value = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }, 0); } }
 
 goMenu();
